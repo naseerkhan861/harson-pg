@@ -14,6 +14,57 @@ const resolver = require(
 
 const resolve = resolver.resolveDisplayName;
 
+test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing without merging Pro", () => {
+  const labels = [
+    ["seadream 5.5 版", "CLImage3.4"],
+    ["Seedream5.5版", "CLImage3.4"],
+    ["seadraem 5.5版", "CLImage3.4"],
+    ["  SEEDREAM\t5 . 5\n版  ", "CLImage3.4"],
+    ["Ｓｅｅｄｒｅａｍ　５．５　版", "CLImage3.4"],
+    ["Seedream\u00a05.5\u00a0版", "CLImage3.4"],
+    ["Seedream 5.5", "CLImage3.4"],
+    ["seadraem 5.5 pro 版", "CLImage3.5"],
+    ["Seedream5.5Pro版", "CLImage3.5"],
+    ["SEADREAM 5 . 5 PRO 版", "CLImage3.5"],
+    ["Ｓｅｅｄｒｅａｍ　５．５　Ｐｒｏ　版", "CLImage3.5"],
+    ["Seedream 5.5 Pro", "CLImage3.5"]
+  ];
+  for (const module of ["clothing", "e-commerce"]) {
+    const context = { module, surface: "version-dropdown" };
+    for (const [source, expected] of labels) {
+      assert.equal(resolve(source, context), expected, `${module}: ${source}`);
+      assert.equal(resolver.resolveVersionDropdownLabel(source, context), expected);
+    }
+  }
+});
+
+test("5.5 dropdown aliases reject unrelated fields, versions, prompts and alias input", () => {
+  const context = { module: "clothing", surface: "version-dropdown" };
+  for (const source of [
+    "Seedream 5.50版", "Seedream 5.51版", "Seedream 5.6版",
+    "Seedream 5.5 Pro Max版", "Seedream 5.5 Professional版",
+    "Seedream 5.5 Proxy版", "Seedream 5.5 Lite版",
+    "Seedream 5.5版 高清", "使用Seedream 5.5版生成图片",
+    "CLImage3.4", "CLImage3.5", "CLImage-3.4", "CLImage-3.5"
+  ]) assert.equal(resolve(source, context), null, source);
+  for (const scope of [undefined, {},
+    { module: "clothing", surface: "history" },
+    { module: "e-commerce", surface: "image-model-label" },
+    { module: "image-generator", surface: "version-dropdown" },
+    { module: "pattern-design", surface: "version-dropdown" },
+    { module: "video-generator", surface: "version-dropdown" }
+  ]) {
+    assert.equal(resolve("Seedream 5.5版", scope), null);
+    assert.equal(resolve("Seedream 5.5 Pro版", scope), null);
+  }
+  assert.equal(resolve("image-2版", context), "CLImage4.0");
+  assert.equal(resolve("全能图片2.1版", context), "CLImage5.3");
+  assert.equal(resolve("Seedream 5.0 Pro", context), "CLImage-3.3");
+  assert.equal(resolve("Seedream 5.5", {
+    module: "image-generator", surface: "image-model-label"
+  }), "CLImage-3.4");
+});
+
 test("resolves exact canonical full names", () => {
   assert.equal(resolve("FLUX Krea"), "CLImage");
   assert.equal(resolve("Midjourney V7"), "CLImage-2.0");

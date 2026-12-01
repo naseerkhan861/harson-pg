@@ -233,6 +233,10 @@
       if (key === "全能图片2.1版" || key === "全能图片 2.1版") {
         return "CLImage5.3";
       }
+      // Complete Seedream 5.5 version labels only. Accept the owner's
+      // reported spellings and spacing variants; keep Pro distinct.
+      const seedream55 = /^(?:seedream|seadream|seadraem)\s*5\s*\.\s*5\s*(pro)?\s*(?:版)?$/u.exec(key);
+      if (seedream55) return seedream55[1] ? "CLImage3.5" : "CLImage3.4";
       return null;
     }
 
