@@ -696,7 +696,7 @@ async function main() {
         configAsset.body
           .toString()
           .includes(
-            "all-pages-18-clothing-seedream55-55pro"
+            "all-pages-19-clothing-seedream55-50pro"
           )
     );
 

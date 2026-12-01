@@ -14,7 +14,7 @@ const resolver = require(
 
 const resolve = resolver.resolveDisplayName;
 
-test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing without merging Pro", () => {
+test("clothing/e-commerce dropdowns map base 5.5 and corrected 5.0 Pro with spelling/spacing variants", () => {
   const labels = [
     ["seadream 5.5 版", "CLImage3.4"],
     ["Seedream5.5版", "CLImage3.4"],
@@ -23,11 +23,14 @@ test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing withou
     ["Ｓｅｅｄｒｅａｍ　５．５　版", "CLImage3.4"],
     ["Seedream\u00a05.5\u00a0版", "CLImage3.4"],
     ["Seedream 5.5", "CLImage3.4"],
-    ["seadraem 5.5 pro 版", "CLImage3.5"],
-    ["Seedream5.5Pro版", "CLImage3.5"],
-    ["SEADREAM 5 . 5 PRO 版", "CLImage3.5"],
-    ["Ｓｅｅｄｒｅａｍ　５．５　Ｐｒｏ　版", "CLImage3.5"],
-    ["Seedream 5.5 Pro", "CLImage3.5"]
+    ["Seedream5.0 pro版", "CLImage3.5"],
+    ["seadraem 5.0 pro 版", "CLImage3.5"],
+    ["seadream5.0pro版", "CLImage3.5"],
+    ["Seedream5.0Pro版", "CLImage3.5"],
+    ["SEADREAM 5 . 0 PRO 版", "CLImage3.5"],
+    ["Ｓｅｅｄｒｅａｍ　５．０　Ｐｒｏ　版", "CLImage3.5"],
+    ["Seedream\u00a05.0\u00a0Pro\u00a0版", "CLImage3.5"],
+    ["Seedream 5.0 Pro", "CLImage3.5"]
   ];
   for (const module of ["clothing", "e-commerce"]) {
     const context = { module, surface: "version-dropdown" };
@@ -38,15 +41,24 @@ test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing withou
   }
 });
 
-test("5.5 dropdown aliases reject unrelated fields, versions, prompts and alias input", () => {
+test("corrected dropdown rules reject 5.5 Pro and preserve other modules and existing aliases", () => {
   const context = { module: "clothing", surface: "version-dropdown" };
   for (const source of [
     "Seedream 5.50版", "Seedream 5.51版", "Seedream 5.6版",
+    "Seedream 5.5 Pro版", "Seedream5.5Pro版", "Seedream 5.5 Pro",
+    "Seedream 5.0版", "Seedream 5.0", "Seedream 5.00 Pro版",
+    "Seedream 5.01 Pro版", "Seedream 5.0 Pro Max版",
+    "Seedream 5.0 Professional版", "Seedream 5.0 Proxy版",
     "Seedream 5.5 Pro Max版", "Seedream 5.5 Professional版",
     "Seedream 5.5 Proxy版", "Seedream 5.5 Lite版",
     "Seedream 5.5版 高清", "使用Seedream 5.5版生成图片",
+    "使用Seedream5.0 pro版生成图片", "Seedream5.0 pro版 高清",
     "CLImage3.4", "CLImage3.5", "CLImage-3.4", "CLImage-3.5"
-  ]) assert.equal(resolve(source, context), null, source);
+  ]) {
+    for (const module of ["clothing", "e-commerce"]) {
+      assert.equal(resolve(source, { ...context, module }), null, `${module}: ${source}`);
+    }
+  }
   for (const scope of [undefined, {},
     { module: "clothing", surface: "history" },
     { module: "e-commerce", surface: "image-model-label" },
@@ -55,11 +67,16 @@ test("5.5 dropdown aliases reject unrelated fields, versions, prompts and alias 
     { module: "video-generator", surface: "version-dropdown" }
   ]) {
     assert.equal(resolve("Seedream 5.5版", scope), null);
-    assert.equal(resolve("Seedream 5.5 Pro版", scope), null);
+    assert.equal(resolve("Seedream5.0 pro版", scope), null);
+    assert.equal(resolver.resolveVersionDropdownLabel("Seedream 5.0 Pro", scope), null);
   }
   assert.equal(resolve("image-2版", context), "CLImage4.0");
   assert.equal(resolve("全能图片2.1版", context), "CLImage5.3");
-  assert.equal(resolve("Seedream 5.0 Pro", context), "CLImage-3.3");
+  assert.equal(resolve("Seedream 5.0 Pro", context), "CLImage3.5");
+  assert.equal(resolve("Seedream 5.0 Pro"), "CLImage-3.3");
+  assert.equal(resolve("Seedream 5.0 Pro", {
+    module: "image-generator", surface: "image-model-label"
+  }), "CLImage-3.3");
   assert.equal(resolve("Seedream 5.5", {
     module: "image-generator", surface: "image-model-label"
   }), "CLImage-3.4");
