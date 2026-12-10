@@ -1,134 +1,489 @@
-# Restore video history, storyboard generation, and final video generation
+# Seedream 5.5 / 5.0 Pro dropdown rename plan — corrected revision
 
-**Workflow:** 视频创作 → 爆款视频复刻 · **Branch:** `temp-main` · **Reviewed:** 2026-11-13 (China time)
+Prepared: 1 December 2026 (Asia/Shanghai)  
+Repository: naseerkhan861/harson-pg  
+Branch reviewed: temp-main  
+Reviewed commit: ef509a703d6efb1e85918ba2b090ad60f3ecb3bf
 
-## What failed
+**Revision 2 — corrected model version.** Your latest clarification and screenshot identify the Pro model as **Seedream5.0 pro版**, not 5.5 Pro. This revision replaces the mistaken Pro rule while preserving the working 5.5 base mapping. It supersedes the previous version of this guide. The original filename is retained so this updates the same document.
 
-| Where | Request | Finding |
+The appendix is an **incremental correction** for the latest reviewed temp-main, which already includes your earlier naming changes. Do not reapply the previous guide's initial patch.
+
+## 1. Requested result
+
+Use these exact display names, without a hyphen after CLImage:
+
+| Original version label | New visible label |
+| --- | --- |
+| seadream 5.5 版, Seedream 5.5版, and approved spelling/spacing variants | **CLImage3.4** |
+| seadraem 5.0 pro 版, Seedream 5.0 Pro版, and approved spelling/spacing variants | **CLImage3.5** |
+
+Pro must retain its own identity. A 5.0 Pro label must never become CLImage3.4.
+
+Apply the policy to the version dropdown in these nine panels:
+
+| Main tab | Left tab | Dropdown to verify |
 | --- | --- | --- |
-| Open **爆款视频复刻 → 历史记录** | `POST /app/proxy/viralVideoRecords` | The new Chrome screenshot shows two 404s at this exact URL on `ai.harson-base.com`, followed by `[frame-history] query records failed` and `load frame history failed`. The shared provider history API uses POST in existing rules. Confirm the method in the landing page's Network trace. |
-| Select a history row | `POST /app/proxy/viralVideoTaskDetail` | The detail route is already allowed for `video-generator`. The list request fails first, so there are no rows to select. |
-| **② 裁切视频 → 确认裁切** | `POST /app/viral-video/trim` | The screenshot shows **裁切结果** and a 30-second preview. The trim request has already succeeded. |
-| **② 裁切结果 → 生成故事板 ⚡ 30** | `beginViralVideoStoryboard` on `ai.harson-base.com` | Safari shows HTTP 404 with `Content-Length: 0` and `X-Powered-By: Express`. The UI moves to **③ 生成故事板**, but the storyboard stays empty. The screenshot cuts off the full URL and method. |
-| **③ 生成故事板 → 生成视频 ⚡ 260** | `POST /app/viral-video/beginViralVideoGeneration` | The earlier console shows this exact request. The rule is **already committed** on current `temp-main`. Check that the running gateway contains it and whether a new 404 comes from YiBai. |
+| AI 服装 | AI商品主图（服装大片） | 版本 |
+| AI 服装 | 服装主图裂变 | 版本 |
+| AI 服装 | 服装主图姿势裂变 | 版本 |
+| AI 服装 | 详情图裂变 | 版本 |
+| AI 服装 | AI商品详情页 | 版本 |
+| AI 服装 | 模特换衣（智能提示词） | 版本 |
+| AI 服装 | 批量换衣 | 版本 |
+| AI 电商 | AI商品主图（服装大片） | 版本 |
+| AI 电商 | AI商品详情页 | 版本 |
 
-In [`temp-main` at `b92554c`](https://github.com/naseerkhan861/harson-pg/commit/b92554c346fca9b29ca672f4773c639aba975795), `src/gateway/routePolicy.js` has rules for the detail, pricing, link resolution, trim and final video requests in a `video-generator` session. It admits the shared history POST for clothing, e-commerce and pattern design, but not for `video-generator`. It has no storyboard rule. If no prefix or exception matches, the Harson gateway returns an empty 404 before contacting YiBai. Both missing routes reproduced that failure locally.
+Check both the open menu options and the selected value after the menu closes.
 
-The [`feature/dashboard-ui` gateway at `84bf396`](https://github.com/naseerkhan861/harson-pg/commit/84bf396a3755711d9256af3d7135f2f272a10d9c) uses prefix rules. With the same restricted gateway settings, it blocked these mock requests too. Both branches can launch the iframe directly to YiBai or through Harson, depending on `YIBAI_FRAME_PUBLIC_ORIGIN`. To explain the working deployment, compare its actual successful **Request URL**, method, and effective gateway settings. The working browser path was not observed here.
+## 2. Findings in the current code
 
-The console also shows an inline event handler blocked by CSP and a `gtm.js` timeout. The history XHRs were sent and received HTTP 404, so those messages do not explain the history failure. The routing fix does not require changing CSP.
+This is an embedded provider interface. Editing a Harson HTML title alone cannot update dynamically mounted provider dropdowns.
 
-## 1. Confirm the live request details before deploying
+The current display pipeline is:
 
-- **History:** In DevTools → **Network**, filter for `viralVideoRecords` and reopen **视频创作 → 爆款视频复刻**. This only loads history. Verify **POST** and `https://ai.harson-base.com/app/proxy/viralVideoRecords`. Expect the detail call when opening an existing row after the fix.
-- **Storyboard:** The patch uses **`POST /app/viral-video/beginViralVideoStoryboard`**. The prefix is inferred from the neighboring trim and final video requests. Confirm the exact **Request URL** and **Request Method** at the top of Safari's saved **Headers** view, or use the gateway finish log for the existing 404 (Nov 12, 06:18:48 UTC / 14:18:48 China time):
+1. src/services/yibaiDisplayInjection.js injects alias data, resolver, configuration, and renderer into gateway-served module HTML.
+2. public/harson-customization/image-tab-config.js approves label selectors and the clothing / e-commerce module keys.
+3. public/harson-customization/image-tab-labels.js classifies the dropdown label and passes its original text to the resolver.
+4. public/harson-customization/model-alias-resolver.js decides the display alias.
+5. The existing renderer shows the alias through a shadow root. Provider-owned text nodes, dropdown data, and event handlers remain available to the provider.
 
-  ```bash
-  docker compose --profile gateway logs --since '2026-11-12T06:15:00Z' gateway \
-    | grep -F 'beginViralVideoStoryboard' | tail -n 20
-  ```
+The latest temp-main already includes the previous guide's 5.5 / 5.5 Pro rule. Its regular expression fixes the numeric version to 5.5 and makes the Pro token optional. Consequently Seedream5.0 pro版 matches neither branch of that rule and receives no dropdown alias. The screenshot shows this exact source label while CLImage3.4, CLImage4.0, and CLImage5.3 are already visible.
 
-  The expected line is `[gateway] POST /app/viral-video/beginViralVideoStoryboard -> 404`. If the recorded path differs, use the recorded exact path in the policy, log and fixture before deploying. The history fix can be applied independently while confirming the storyboard path. Share only method, path and status. The attached headers include a session cookie.
+The existing image-2版 → CLImage4.0 and 全能图片2.1版 → CLImage5.3 mappings are working and remain intact.
 
-## 2. Apply the combined patch
+A direct before/after check of the original and corrected resolver gives:
 
-Use a clean `temp-main` checkout containing `b92554c`. Download `Harson_Viral_Video_Storyboard_and_Generation_404.patch` alongside this guide. From the repo root, replace `/path/to` with the patch's download directory:
+| Original label, in either module's version-dropdown context | Current reviewed branch | Corrected implementation |
+| --- | --- | --- |
+| Seedream5.0 pro版 | No alias; source label remains | CLImage3.5 |
+| Seedream5.5版 | CLImage3.4 | CLImage3.4 |
+| Seedream5.5Pro版 | CLImage3.5 under the mistaken rule | No new alias under the corrected rule |
 
-```bash
-git merge-base --is-ancestor b92554c HEAD
-git apply --check /path/to/Harson_Viral_Video_Storyboard_and_Generation_404.patch
-git apply /path/to/Harson_Viral_Video_Storyboard_and_Generation_404.patch
+The correction belongs in the shared dropdown helper used by all these panels. A global replacement of 5.5 with 5.0 would also damage the working base-model rule.
+
+A separate rule for 图片创作 displays Seedream 5.5 as CLImage-3.4. The existing global mapping for the complete source Seedream 5.0 Pro is CLImage-3.3. Keep both policies intact outside the requested dropdown context. Within clothing/e-commerce version-dropdown only, the corrected helper takes priority and displays 5.0 Pro as CLImage3.5, including its optional-版 form.
+
+### Selected value versus popup options
+
+| State | Existing adapter selector / condition |
+| --- | --- |
+| Selected value | .IcbsSelect-header-select .q-field__native > span, inside an IcbsSelect whose header title is 版本 |
+| Open menu option | .IcbsSelect-header-popup .IcbsSelect-header-popup-option-label |
+
+Quasar can mount the menu under the document body, outside the form panel. The existing classifier handles that portal by checking the popup class and complete approved source label.
+
+Both paths call resolveVersionDropdownLabel(). The renderer also uses this helper to recognize split/nested label text. Extending this shared function therefore covers these existing component shapes without one replacement per page.
+
+**Scope detail:** the existing classifier scopes this policy by module and dropdown surface, not a hardcoded list of nine navigation paths. An identical approved model label in another 版本 dropdown in clothing or e-commerce will follow the same policy. Other main modules and non-dropdown surfaces do not receive this new rule. Verify the nine requested panels because the live provider can change component markup.
+
+## 3. Matching policy
+
+Keep the existing shared normalize() function. It applies NFKC normalization, collapses whitespace, trims it, and lowercases the result.
+
+The new scoped matcher accepts:
+
+| Variation | Example | Result |
+| --- | --- | --- |
+| Correct provider spelling | Seedream 5.5版 | CLImage3.4 |
+| User-reported spelling | seadream 5.5 版 | CLImage3.4 |
+| User-reported spelling | seadraem 5.0 pro 版 | CLImage3.5 |
+| No separator spaces | Seedream5.0Pro版 | CLImage3.5 |
+| Case differences | SEADREAM 5.0 PRO 版 | CLImage3.5 |
+| Spaces around the decimal point | Seedream 5 . 5 版 | CLImage3.4 |
+| Tabs, newlines, repeated or nonbreaking spaces between tokens | Seedream [whitespace] 5.5 [whitespace] 版 | CLImage3.4 |
+| Fullwidth characters | Ｓｅｅｄｒｅａｍ　５．０　Ｐｒｏ　版 | CLImage3.5 |
+| Same model without the optional Chinese suffix | Seedream 5.0 Pro | CLImage3.5 |
+
+These are explicit variants, not fuzzy matching. The entire label must match.
+
+Leave unsupported versions and qualifiers unchanged, for example:
+
+- Seedream 5.5 Pro版 / Seedream5.5Pro版: remove the mistaken alias for this different version
+- Seedream 5.0版 without Pro, Seedream 5.00 Pro版, and Seedream 5.01 Pro版
+
+- Seedream 5.50版, Seedream 5.51版, Seedream 5.6版
+- Seedream 5.0 Pro Max版, Seedream 5.0 Professional版, Seedream 5.5 Lite版
+- Seedream 5.5版 高清
+- Prompt sentences containing the name
+- Existing aliases CLImage3.4 and CLImage3.5
+
+A generic “contains 5.5” replacement could mislabel Pro, another version, or user content.
+
+## 4. Exact code changes
+
+| File | Change |
+| --- | --- |
+| public/harson-customization/model-alias-resolver.js | Replace the mistaken 5.5 Pro matcher with explicit 5.0 Pro and base-5.5 rules |
+| public/harson-customization/image-tab-config.js | Advance the diagnostic release version |
+| scripts/test-gateway-fixture.js | Update the matching hardcoded release-version assertion |
+| tests/model-alias-resolver.test.cjs | Correct the previous Pro-version expectations and add version/scope regressions |
+
+Only the first two affect production display behavior.
+
+The existing renderer selectors and observer handle this component shape, including labels mounted after navigation or menu opening. No renderer edit is required in this patch.
+
+Use the root public/harson-customization files: that is the directory the gateway serves. The similarly named files under tab_customization/ are an older standalone copy.
+
+The global names.txt and generated alias data stay unchanged. This is a contextual display rule, so aliases:build is not needed.
+
+### A. Update the shared helper
+
+In public/harson-customization/model-alias-resolver.js, replace resolveVersionDropdownLabel() with this complete function:
+
+~~~js
+    // Full option labels only, scoped to clothing/e-commerce version fields.
+    function resolveVersionDropdownLabel(sourceText, context) {
+      if (context?.surface !== "version-dropdown" ||
+          (context.module !== "clothing" && context.module !== "e-commerce")) {
+        return null;
+      }
+      const key = normalize(sourceText);
+      if (key === "image-2版") return "CLImage4.0";
+      if (key === "全能图片2.1版" || key === "全能图片 2.1版") {
+        return "CLImage5.3";
+      }
+      // Owner correction: 5.0 Pro -> CLImage3.5; base 5.5 -> CLImage3.4.
+      // Match complete labels only, including approved spelling/spacing forms.
+      if (/^(?:seedream|seadream|seadraem)\s*5\s*\.\s*0\s*pro\s*(?:版)?$/u.test(key)) {
+        return "CLImage3.5";
+      }
+      if (/^(?:seedream|seadream|seadraem)\s*5\s*\.\s*5\s*(?:版)?$/u.test(key)) {
+        return "CLImage3.4";
+      }
+      return null;
+    }
+~~~
+
+Replace the complete old block rather than appending another rule after it. The old optional-Pro matcher must be removed so it cannot continue mapping 5.5 Pro to CLImage3.5.
+
+Retain the module/surface guard. The two anchored expressions allow only 5.0 with Pro and 5.5 without Pro. Pro is required in the 5.0 rule; it is not allowed in the base 5.5 rule. Neither expression can match 5.00, 5.50, Professional, or Pro Max.
+
+The helper runs before the global alias lookup. This gives the requested dropdown override without changing the global Seedream 5.0 Pro → CLImage-3.3 mapping used elsewhere. Do not edit names.txt to implement this correction.
+
+### B. Advance the release marker
+
+In image-tab-config.js, change the version to:
+
+~~~js
+version: "all-pages-19-clothing-seedream55-50pro",
+~~~
+
+Use the same string in the existing config-asset assertion in scripts/test-gateway-fixture.js.
+
+This is a diagnostic marker. It does not automatically invalidate caches or replace an older gateway container.
+
+### C. Correct the existing regression tests
+
+The appendix updates the existing tests from the previous change. It tests the exact screenshot spelling Seedream5.0 pro版, the approved brand/spacing variants, and both module contexts. It also rejects 5.5 Pro, base 5.0, and nearby versions.
+
+The earlier test expected Seedream 5.0 Pro to display CLImage-3.3 inside the clothing version-dropdown context. Update that expectation to CLImage3.5 for this context, and retain CLImage-3.3 assertions for the global / 图片创作 contexts.
+
+## 5. Apply the complete patch
+
+The appendix is the exact incremental correction tested against ef509a703d6efb1e85918ba2b090ad60f3ecb3bf, where your previous change is already present. Choose this patch or the manual edits above plus the appendix's test updates; do not apply both. If you have not installed the earlier change, use the complete function above and adapt the remaining edits to your checkout.
+
+Start from a clean checkout of your latest temp-main. Review git status and preserve existing work. Create a dedicated branch:
+
+~~~sh
+git status --short
+git switch -c fix/clothing-seedream50-pro-label-correction
+~~~
+
+Place this Markdown file in the repository root using its original filename, then extract its patch:
+
+~~~sh
+python3 - <<'PY'
+from pathlib import Path
+
+document = Path("Harson_Seedream_55_Clothing_Ecommerce_Rename_Plan.md")
+text = document.read_text(encoding="utf-8")
+marker = "<!-- BEGIN HARSON SEEDREAM50PRO CORRECTION PATCH -->\n~~~diff\n"
+patch = text.split(marker, 1)[1].split("\n~~~", 1)[0]
+Path("harson-seedream50-pro-correction.patch").write_text(patch + "\n", encoding="utf-8")
+PY
+git apply --check harson-seedream50-pro-correction.patch
+git apply harson-seedream50-pro-correction.patch
+~~~
+
+If the check fails because your branch changed, apply the function and remaining edits by inspection. Do not force the patch or reset unrelated code. If a newer release marker already exists, choose a new marker and update its matching fixture assertion.
+
+Run these checks from the repository root:
+
+~~~sh
 git diff --check
-node --test tests/*.test.cjs
-node scripts/test-gateway-fixture.js
-```
+git diff --stat
+node --check public/harson-customization/model-alias-resolver.js
+node --check public/harson-customization/image-tab-config.js
+node --test tests/model-alias-resolver.test.cjs tests/model-alias-generator.test.cjs tests/image-tab-injection.test.cjs
+npm run aliases:check
+~~~
 
-If the ancestor check fails, sync to the current `temp-main` first. If `git apply --check` fails, compare the route table and apply only the missing changes by hand.
+Review and commit the four intended source/test files. The downloaded guide and extracted patch need not be included in the implementation commit.
 
-### Manual changes
+## 6. Verification completed for this guide
 
-In `src/gateway/routePolicy.js`, add the history rule before `viralVideoTaskDetail` and the storyboard rule between trim and final video. These objects go inside `REPLICATOR_EXCEPTIONS`:
+The corrected implementation was tested in a separate local checkout of the latest reviewed commit. The original and corrected resolver were also compared directly for the screenshot label in both clothing and e-commerce.
 
-```js
+| Check | Result |
+| --- | --- |
+| Resolver, alias-generator, and injection suites | **51 tests passed, 0 failed** |
+| Spelling, case, whitespace, NFKC/fullwidth variations | Passed through the helper and shared resolver |
+| Base 5.5 versus corrected 5.0 Pro | CLImage3.4 / CLImage3.5, respectively |
+| Exact screenshot label Seedream5.0 pro版 | No alias before; CLImage3.5 after, in both modules |
+| Incorrect 5.5 Pro rule | Removed; regression checks reject this source |
+| Unknown versions, unsupported qualifiers, prompt-like strings | Rejected by the new rule |
+| Other modules and non-dropdown surfaces | New rule does not apply |
+| Existing image-2版 / 全能图片2.1版 mappings | Preserved |
+| Existing 图片创作 Seedream 5.5 → CLImage-3.4 | Preserved |
+| Existing global / 图片创作 Seedream 5.0 Pro → CLImage-3.3 | Preserved |
+| Generated alias data | Current; hash stays d6d2433bff2c |
+| Syntax and patch whitespace | Passed |
+| Live nine-panel UI | **Not verified in this request; follow section 7** |
+
+The attached screenshot was inspected. These results verify code behavior and trace the existing selected-value / popup-option adapter; no live login or nine-panel browser walkthrough was performed in this revision. Complete section 7 after deployment.
+
+The full gateway network fixture was not rerun for this label-only patch. Its existing version-string assertion was updated to agree with the config marker.
+
+## 7. UI verification checklist
+
+For every row in section 1, verify in staging:
+
+1. Open the main tab, then the specified left tab.
+2. Reach its version dropdown, including any required preliminary screen.
+3. Open the menu. Where offered, 5.5 must show CLImage3.4 and 5.0 Pro must show CLImage3.5.
+4. Select 5.5, close and reopen the menu: the selected value remains CLImage3.4.
+5. Select the original Seedream5.0 pro版 option, close and reopen the menu: the selected value must be CLImage3.5. Do not select a different 5.5 Pro option as a substitute.
+6. Switch left tabs and return; check dynamically mounted/reused labels again.
+7. Confirm other version options retain their expected labels, including CLImage4.0, CLImage5.3, and 高级版 where available.
+8. Confirm normal opening/selection behavior and no new label-adapter exception in the console.
+
+Rename only options the provider already offers. Do not add unsupported model options to a panel.
+
+Comparison checks:
+
+- 图片创作 retains its existing hyphenated CLImage-3.4 policy for 5.5 and CLImage-3.3 policy for the original Seedream 5.0 Pro label.
+- If a separate 5.5 Pro option appears, it must no longer inherit this corrected 5.0 Pro alias.
+- Prompt text containing “Seedream 5.0 Pro版” remains unchanged.
+- History and case data remain unchanged by this request.
+- The selected provider model ID and option value remain identical to their original values. Compare existing component state or staging request data where accessible.
+
+No paid generation is required to verify these display labels.
+
+### Browser diagnostics
+
+In DevTools select the relevant ai.harson-base.com iframe context, then run:
+
+~~~js
+window.HarsonImageLabels?.status()
+~~~
+
+Expected fields include:
+
+~~~js
 {
-  method: "POST",
-  path: "/app/proxy/viralVideoRecords",
-  module: "video-generator",
-  reason: "list the viral video replicator's landing page history"
-},
-{
-  method: "POST",
-  path: "/app/viral-video/beginViralVideoStoryboard",
-  module: "video-generator",
-  reason: "start storyboard generation from the confirmed video trim"
-},
-```
+  version: "all-pages-19-clothing-seedream55-50pro",
+  module: "clothing", // or "e-commerce"
+  enabled: true,
+  active: true
+}
+~~~
 
-The patch exports constants for both paths and uses them in `handleProxyResponse` in `src/gateway/server.js`. It logs upstream errors for `viralVideoRecords` and the upstream status for the storyboard submission. The existing final video status log covers `beginViralVideoGeneration`. Those lines report status codes without request or response data.
+Check the resolver directly:
 
-The patch updates the expected number of exact replicator rules from five to seven and updates the loopback fixture to check a returned history row, existing detail, trim, and both generation calls. For a history-only change, add just the first object and adjust the count to six. Keep these rules specific to the observed method, path and `video-generator` session; adding prefixes such as `/app` or `/app/proxy` would also admit unrelated requests.
+~~~js
+window.HarsonModelAliasResolver.resolveDisplayName(
+  "seadraem 5.0 pro 版",
+  { module: "clothing", surface: "version-dropdown" }
+)
+// "CLImage3.5"
+~~~
 
-## 3. Rebuild the gateway and check the running code
+An element's light-DOM textContent can still contain the original name. This is expected: the existing renderer preserves source text and displays its alias in the shadow root.
 
-Commit the changes and update the deployment checkout through your normal release process. From the deployment checkout:
+If the resolver works but the visible label does not, inspect that label's actual selector. Add a narrow selector/classifier only if the provider changed its component markup. Avoid replacing the whole page or its payloads.
 
-```bash
+The current dumpUnmatched() lookup does not supply this clothing/e-commerce dropdown context, so it is not conclusive for this scoped rule.
+
+## 8. Deployment
+
+The embedded UI loads these assets from the gateway service. Rebuilding only app can leave the old resolver running.
+
+After copying or pulling your reviewed implementation into the server deployment directory:
+
+~~~sh
 docker compose --profile gateway up -d --build --no-deps --force-recreate gateway
 docker compose --profile gateway ps gateway
+~~~
 
-docker compose --profile gateway exec -T gateway node - <<'NODE'
-const { isAllowedReplicatorRequest: allow } = require("/app/src/gateway/routePolicy.js");
-for (const path of [
-  "/app/proxy/viralVideoRecords",
-  "/app/proxy/viralVideoTaskDetail",
-  "/app/viral-video/trim",
-  "/app/viral-video/beginViralVideoStoryboard",
-  "/app/viral-video/beginViralVideoGeneration"
-]) {
-  const ok = allow({
-    method: "POST",
-    path,
-    harsonGatewaySession: { moduleName: "video-generator" }
-  });
-  console.log((ok ? "OK     " : "MISSING") + "  POST " + path);
-  if (!ok) process.exitCode = 1;
-}
-NODE
-```
+This patch requires the gateway's new assets. If your normal release process rebuilds both app and gateway, keep that process.
 
-After applying both rules, all five lines should show `OK`. This reads the running container's route policy and submits no requests. If the final video rule is missing, the container has older or different code than `b92554c`. Rebuilding only the main app can leave the gateway on the old image. Reopen the workspace after restarting the gateway to establish a fresh iframe session.
+Check the running configuration marker:
 
-## 4. Verify in this order
+~~~sh
+docker exec harson-pg-gateway node -e 'console.log(require("/app/public/harson-customization/image-tab-config.js").version)'
+~~~
 
-1. **History first.** Open **爆款视频复刻** with an account that has a known previous task. Confirm `viralVideoRecords` succeeds and the right panel shows history. Select a row and check that `viralVideoTaskDetail` succeeds and the task loads. Neither action submits a job.
-2. **Trim and storyboard.** Use an existing trimmed test clip if possible. Otherwise confirm the trim and wait for **裁切结果**. If you intend to spend the displayed credits, click **生成故事板** once. Check for a successful acknowledgement and wait for the storyboard text in **③ 生成故事板**.
-3. **Final video.** From a completed storyboard, click **生成视频** once if you intend to spend the displayed credits. Check `beginViralVideoGeneration` for a successful acknowledgement, then check progress and **④ 完成**. If a submission times out or its outcome is unclear, check **历史记录** and the balance before retrying.
+Expected: all-pages-19-clothing-seedream55-50pro.
 
-### If a 404 remains
+Compare your source assets with the publicly served files:
 
-```bash
-docker compose --profile gateway logs --since 5m gateway \
-  | grep -E 'viralVideoRecords|viralVideoTaskDetail|beginViralVideo(Storyboard|Generation)'
-```
+~~~sh
+curl -fsS https://ai.harson-base.com/__harson_custom/image-tab-1/model-alias-resolver.js -o /tmp/harson-seedream50pro-resolver.js
+cmp public/harson-customization/model-alias-resolver.js /tmp/harson-seedream50pro-resolver.js
+curl -fsS https://ai.harson-base.com/__harson_custom/image-tab-1/image-tab-config.js -o /tmp/harson-seedream50pro-config.js
+cmp public/harson-customization/image-tab-config.js /tmp/harson-seedream50pro-config.js
+~~~
 
-The upstream status lines below apply to the history list, storyboard and final video calls. The task detail route has a finish log only.
+Empty cmp output with exit code 0 means the bytes match. Differences point to old source, an old container, another gateway instance, or an intervening cache.
 
-| Result | What to check |
-| --- | --- |
-| No matching gateway request | Compare the actual Request URL host with the public gateway origin and the reverse proxy's target container. |
-| Gateway finish line `-> 404` without the corresponding `upstream status=404` line | Confirm the active gateway revision and compare the exact method and path. Reopen **视频创作 → 爆款视频复刻** to launch in a `video-generator` session. |
-| Corresponding `upstream status=404` | YiBai responded with 404. Compare the provider target, response and task/account context with the working deployment. The gateway has forwarded this request. |
-| HTTP 302 to the expired page or HTTP 403 | Check the iframe session and request origin. Reopen the workspace before submitting a job. |
-| HTTP success but a job fails in the UI | Check the provider's response and task detail. A successful HTTP response does not guarantee a successful job. |
+Open a fresh workspace/iframe and repeat section 7. Refreshing the browser alone cannot update code inside an old container.
 
-## Local verification
+Injection must already be enabled and the frame module must be clothing or e-commerce. If status() is undefined, check the iframe origin, injection, and feature configuration first.
 
-| Gateway build, same loopback provider | History list | Confirm trim | Submit storyboard | Submit final video |
-| --- | --- | --- | --- | --- |
-| `feature/dashboard-ui` with restricted prefixes | 404 at gateway | 404 at gateway | 404 at gateway | 404 at gateway |
-| `temp-main` at `b92554c` | 404 at gateway | Forwarded | 404 at gateway | Forwarded |
-| `temp-main` with combined patch | Forwarded; fixture returned a row | Forwarded | Forwarded | Forwarded |
+## 9. Application safety and rollback
 
-The patched gateway forwarded the existing task detail call. The submission checks preserved the original JSON and provider cookie while filtering out the Harson session cookie. The history and storyboard checks confirmed that wrong methods, paths, modules, missing sessions and cross-site requests were still rejected. Mock provider 404s remained distinguishable from local rejections.
+Keep the implementation boundaries used by this patch:
 
-**74 repository tests and 124 gateway fixture checks passed.** The patch applied cleanly to `b92554c`. The tests used the candidate storyboard URL and a loopback provider. Confirm the production URL before deployment. No live paid requests were submitted.
+- Change display aliases only; preserve provider model IDs, hidden values, option values, API endpoints, payloads, and saved records.
+- Reuse the existing renderer; preserve provider-owned DOM text and event handlers.
+- Keep base and Pro distinct using complete-label matching.
+- Authentication, cookies, gateway route policy, upload, pricing, and generation logic do not need edits for this rename.
+- Preserve the earlier IP/session-recovery fix and unrelated branch work.
+
+To roll back, revert only your dedicated label-change commit, rebuild/recreate the gateway with the same command, and reload the workspace. No database migration or data rollback is required.
+
+## Appendix: tested incremental correction
+
+<!-- BEGIN HARSON SEEDREAM50PRO CORRECTION PATCH -->
+~~~diff
+diff --git a/public/harson-customization/image-tab-config.js b/public/harson-customization/image-tab-config.js
+index b384033..a7505a9 100644
+--- a/public/harson-customization/image-tab-config.js
++++ b/public/harson-customization/image-tab-config.js
+@@ -18,7 +18,7 @@
+   //     these header containers; the renderer aggregates a container's full
+   //     text when it is exactly a known label.
+   const config = Object.freeze({
+-    version: "all-pages-18-clothing-seedream55-55pro",
++    version: "all-pages-19-clothing-seedream55-50pro",
+     expectedOrigin: "https://ai.harson-base.com",
+     // Applied inside every YiBai module frame served by the gateway.
+     modules: Object.freeze([
+diff --git a/public/harson-customization/model-alias-resolver.js b/public/harson-customization/model-alias-resolver.js
+index 30960b7..c59a3f4 100644
+--- a/public/harson-customization/model-alias-resolver.js
++++ b/public/harson-customization/model-alias-resolver.js
+@@ -233,10 +233,14 @@
+       if (key === "全能图片2.1版" || key === "全能图片 2.1版") {
+         return "CLImage5.3";
+       }
+-      // Complete Seedream 5.5 version labels only. Accept the owner's
+-      // reported spellings and spacing variants; keep Pro distinct.
+-      const seedream55 = /^(?:seedream|seadream|seadraem)\s*5\s*\.\s*5\s*(pro)?\s*(?:版)?$/u.exec(key);
+-      if (seedream55) return seedream55[1] ? "CLImage3.5" : "CLImage3.4";
++      // Owner correction: 5.0 Pro -> CLImage3.5; base 5.5 -> CLImage3.4.
++      // Match complete labels only, including approved spelling/spacing forms.
++      if (/^(?:seedream|seadream|seadraem)\s*5\s*\.\s*0\s*pro\s*(?:版)?$/u.test(key)) {
++        return "CLImage3.5";
++      }
++      if (/^(?:seedream|seadream|seadraem)\s*5\s*\.\s*5\s*(?:版)?$/u.test(key)) {
++        return "CLImage3.4";
++      }
+       return null;
+     }
+ 
+diff --git a/scripts/test-gateway-fixture.js b/scripts/test-gateway-fixture.js
+index 3326a8f..0ff8297 100644
+--- a/scripts/test-gateway-fixture.js
++++ b/scripts/test-gateway-fixture.js
+@@ -696,7 +696,7 @@ async function main() {
+         configAsset.body
+           .toString()
+           .includes(
+-            "all-pages-18-clothing-seedream55-55pro"
++            "all-pages-19-clothing-seedream55-50pro"
+           )
+     );
+ 
+diff --git a/tests/model-alias-resolver.test.cjs b/tests/model-alias-resolver.test.cjs
+index e8282d4..2fc0483 100644
+--- a/tests/model-alias-resolver.test.cjs
++++ b/tests/model-alias-resolver.test.cjs
+@@ -14,7 +14,7 @@ const resolver = require(
+ 
+ const resolve = resolver.resolveDisplayName;
+ 
+-test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing without merging Pro", () => {
++test("clothing/e-commerce dropdowns map base 5.5 and corrected 5.0 Pro with spelling/spacing variants", () => {
+   const labels = [
+     ["seadream 5.5 版", "CLImage3.4"],
+     ["Seedream5.5版", "CLImage3.4"],
+@@ -23,11 +23,14 @@ test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing withou
+     ["Ｓｅｅｄｒｅａｍ　５．５　版", "CLImage3.4"],
+     ["Seedream\u00a05.5\u00a0版", "CLImage3.4"],
+     ["Seedream 5.5", "CLImage3.4"],
+-    ["seadraem 5.5 pro 版", "CLImage3.5"],
+-    ["Seedream5.5Pro版", "CLImage3.5"],
+-    ["SEADREAM 5 . 5 PRO 版", "CLImage3.5"],
+-    ["Ｓｅｅｄｒｅａｍ　５．５　Ｐｒｏ　版", "CLImage3.5"],
+-    ["Seedream 5.5 Pro", "CLImage3.5"]
++    ["Seedream5.0 pro版", "CLImage3.5"],
++    ["seadraem 5.0 pro 版", "CLImage3.5"],
++    ["seadream5.0pro版", "CLImage3.5"],
++    ["Seedream5.0Pro版", "CLImage3.5"],
++    ["SEADREAM 5 . 0 PRO 版", "CLImage3.5"],
++    ["Ｓｅｅｄｒｅａｍ　５．０　Ｐｒｏ　版", "CLImage3.5"],
++    ["Seedream\u00a05.0\u00a0Pro\u00a0版", "CLImage3.5"],
++    ["Seedream 5.0 Pro", "CLImage3.5"]
+   ];
+   for (const module of ["clothing", "e-commerce"]) {
+     const context = { module, surface: "version-dropdown" };
+@@ -38,15 +41,24 @@ test("clothing/e-commerce 5.5 dropdown labels handle spelling and spacing withou
+   }
+ });
+ 
+-test("5.5 dropdown aliases reject unrelated fields, versions, prompts and alias input", () => {
++test("corrected dropdown rules reject 5.5 Pro and preserve other modules and existing aliases", () => {
+   const context = { module: "clothing", surface: "version-dropdown" };
+   for (const source of [
+     "Seedream 5.50版", "Seedream 5.51版", "Seedream 5.6版",
++    "Seedream 5.5 Pro版", "Seedream5.5Pro版", "Seedream 5.5 Pro",
++    "Seedream 5.0版", "Seedream 5.0", "Seedream 5.00 Pro版",
++    "Seedream 5.01 Pro版", "Seedream 5.0 Pro Max版",
++    "Seedream 5.0 Professional版", "Seedream 5.0 Proxy版",
+     "Seedream 5.5 Pro Max版", "Seedream 5.5 Professional版",
+     "Seedream 5.5 Proxy版", "Seedream 5.5 Lite版",
+     "Seedream 5.5版 高清", "使用Seedream 5.5版生成图片",
++    "使用Seedream5.0 pro版生成图片", "Seedream5.0 pro版 高清",
+     "CLImage3.4", "CLImage3.5", "CLImage-3.4", "CLImage-3.5"
+-  ]) assert.equal(resolve(source, context), null, source);
++  ]) {
++    for (const module of ["clothing", "e-commerce"]) {
++      assert.equal(resolve(source, { ...context, module }), null, `${module}: ${source}`);
++    }
++  }
+   for (const scope of [undefined, {},
+     { module: "clothing", surface: "history" },
+     { module: "e-commerce", surface: "image-model-label" },
+@@ -55,11 +67,16 @@ test("5.5 dropdown aliases reject unrelated fields, versions, prompts and alias
+     { module: "video-generator", surface: "version-dropdown" }
+   ]) {
+     assert.equal(resolve("Seedream 5.5版", scope), null);
+-    assert.equal(resolve("Seedream 5.5 Pro版", scope), null);
++    assert.equal(resolve("Seedream5.0 pro版", scope), null);
++    assert.equal(resolver.resolveVersionDropdownLabel("Seedream 5.0 Pro", scope), null);
+   }
+   assert.equal(resolve("image-2版", context), "CLImage4.0");
+   assert.equal(resolve("全能图片2.1版", context), "CLImage5.3");
+-  assert.equal(resolve("Seedream 5.0 Pro", context), "CLImage-3.3");
++  assert.equal(resolve("Seedream 5.0 Pro", context), "CLImage3.5");
++  assert.equal(resolve("Seedream 5.0 Pro"), "CLImage-3.3");
++  assert.equal(resolve("Seedream 5.0 Pro", {
++    module: "image-generator", surface: "image-model-label"
++  }), "CLImage-3.3");
+   assert.equal(resolve("Seedream 5.5", {
+     module: "image-generator", surface: "image-model-label"
+   }), "CLImage-3.4");
+~~~
+<!-- END HARSON SEEDREAM50PRO CORRECTION PATCH -->
