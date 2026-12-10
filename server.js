@@ -240,6 +240,42 @@ app.get(
   }
 );
 
+// HARSON 3DLab - 登录保护
+app.get(
+  ["/cl-3dlab", "/cl-3dlab.html"],
+  requireAuthFor3DLab
+);
+
+function requireAuthFor3DLab(req, res) {
+  const token = req.cookies?.harson_token;
+
+  if (!token) {
+    return res.redirect("/login");
+  }
+
+  try {
+    const user = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
+
+    if (!user?.id) {
+      return res.redirect("/login");
+    }
+
+    return res.sendFile(
+      path.join(
+        __dirname,
+        "src",
+        "views",
+        "cl-3dlab.html"
+      )
+    );
+  } catch {
+    return res.redirect("/login");
+  }
+}
+
 app.use(express.static(path.join(__dirname, "public")));
 
 

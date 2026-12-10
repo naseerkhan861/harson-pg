@@ -53,6 +53,7 @@ export const platformModel = {
       description: "面向产品设计、研发打样与个性化制造场景，融合三维建模、模型处理与3D打印技术，实现从数字设计到实体产品的快速转化，提升产品开发效率与创新能力。",
       badge: "数字制造",
       actionLabel: "查看3D能力",
+      link: "/cl-3dlab",
       icon: "fas fa-network-wired",
       badgeIcon: "fas fa-globe",
       features: [
