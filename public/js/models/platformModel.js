@@ -16,8 +16,8 @@ export const platformModel = {
       id: "cl-aigc",
       title: "claigi",
       link: "/aigc-workspace",
-      subtitle: "时尚生成式 AI · 品牌视觉引擎",
-      description: "面向鞋服品牌、电商团队与营销部门，支持快速生成模特图、商品图和广告素材，降低视觉内容制作成本。",
+      subtitle: "新一代 AI 智能创作与商业应用平台",
+      description: "致力于将前沿人工智能技术与多元化商业场景深度融合，以“AI＋创意＋产业”为核心驱动力，打造集智能设计、视觉创作与数字化内容生产于一体的创新平台，助力企业实现创意升级与数字化转型。",
       badge: "内容生成",
       actionLabel: "进入 claigi",
       icon: "fas fa-tshirt",
@@ -53,6 +53,7 @@ export const platformModel = {
       description: "面向产品设计、研发打样与个性化制造场景，融合三维建模、模型处理与3D打印技术，实现从数字设计到实体产品的快速转化，提升产品开发效率与创新能力。",
       badge: "数字制造",
       actionLabel: "查看3D能力",
+      link: "/cl-3dlab",
       icon: "fas fa-network-wired",
       badgeIcon: "fas fa-globe",
       features: [
